@@ -1,0 +1,33 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "spotter_logs",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "airportIcao",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "pro_entitlements",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "entitlementActive",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "updatedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

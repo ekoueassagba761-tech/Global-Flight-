@@ -1,0 +1,6 @@
+{
+  "name": "Global Flight",
+  "description": "Live global ADS-B flight radar, real-time aircraft telemetry, regional airspace tracking, and flight watchlist.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

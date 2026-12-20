@@ -1,0 +1,453 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedAccount() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true ||
+        ('phone_number' in request.auth.token &&
+          request.auth.token.phone_number != null &&
+          request.auth.token.phone_number != '')
+      );
+    }
+
+    function isOwnerAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'eronixteko761@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_.-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    function isValidUsername(username) {
+      return username is string &&
+        username.size() >= 3 &&
+        username.size() <= 24 &&
+        username.matches('^[a-z0-9_]+$');
+    }
+
+    function isValidE164Phone(phone) {
+      return phone is string &&
+        phone.size() >= 8 &&
+        phone.size() <= 16 &&
+        phone.matches('^\\+[1-9][0-9]+$');
+    }
+
+    function isValidRole(role) {
+      return role in [
+        'SPOTTER',
+        'STUDENT_PILOT',
+        'COMMERCIAL_PILOT',
+        'ATC_CONTROLLER',
+        'DISPATCHER'
+      ];
+    }
+
+    function isValidHub(hubId) {
+      return hubId in [
+        'global',
+        'europe',
+        'north_america',
+        'middle_east',
+        'asia_pacific',
+        'africa',
+        'military',
+        'emergency',
+        'nearby'
+      ];
+    }
+
+    function isValidUnitSystem(units) {
+      return units in ['AVIATION', 'METRIC'];
+    }
+
+    function isValidPlanCycle(cycle) {
+      return cycle in ['MONTHLY', 'ANNUAL', 'LIFETIME'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'displayName',
+          'callsign',
+          'role',
+          'homeAirport',
+          'preferredHubId',
+          'bio',
+          'preferredUnitSystem',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId',
+          'displayName',
+          'username',
+          'phoneNumber',
+          'accountRole',
+          'callsign',
+          'role',
+          'homeAirport',
+          'preferredHubId',
+          'bio',
+          'preferredUnitSystem',
+          'spotterLogCount',
+          'termsAcceptedAt',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.userId is string &&
+        data.userId == userId &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 60 &&
+        (!('username' in data) || isValidUsername(data.username)) &&
+        (!('phoneNumber' in data) || data.phoneNumber == '' || isValidE164Phone(data.phoneNumber)) &&
+        (!('accountRole' in data) || data.accountRole == 'USER') &&
+        (!('spotterLogCount' in data) || (data.spotterLogCount is int && data.spotterLogCount >= 0 && data.spotterLogCount <= 100000)) &&
+        (!('termsAcceptedAt' in data) || (data.termsAcceptedAt is timestamp && data.termsAcceptedAt <= request.time)) &&
+        data.callsign is string &&
+        data.callsign.size() >= 2 &&
+        data.callsign.size() <= 20 &&
+        isValidRole(data.role) &&
+        data.homeAirport is string &&
+        data.homeAirport.size() <= 8 &&
+        isValidHub(data.preferredHubId) &&
+        data.bio is string &&
+        data.bio.size() <= 240 &&
+        isValidUnitSystem(data.preferredUnitSystem) &&
+        data.createdAt is timestamp &&
+        data.createdAt <= request.time &&
+        data.updatedAt is timestamp &&
+        data.updatedAt <= request.time;
+    }
+
+    function isValidSpotterLog(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'callsign',
+          'aircraftType',
+          'airportIcao',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId',
+          'callsign',
+          'aircraftType',
+          'airportIcao',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.userId is string &&
+        data.userId == userId &&
+        data.callsign is string &&
+        data.callsign.size() >= 1 &&
+        data.callsign.size() <= 16 &&
+        data.aircraftType is string &&
+        data.aircraftType.size() <= 24 &&
+        data.airportIcao is string &&
+        data.airportIcao.size() <= 8 &&
+        data.notes is string &&
+        data.notes.size() <= 200 &&
+        data.createdAt is timestamp &&
+        data.createdAt <= request.time &&
+        data.updatedAt is timestamp &&
+        data.updatedAt <= request.time;
+    }
+
+    function isValidAppConfig(data) {
+      return data.keys().hasAll([
+          'showLiveVideoToUsers',
+          'showRadioSignalsToUsers',
+          'showRestrictedHubsToUsers',
+          'showAnalyticsToUsers',
+          'showWeatherToUsers',
+          'allowUserCustomUrls',
+          'monetizationEnabled',
+          'sponsorBadge',
+          'sponsorTitle',
+          'sponsorSubtitle',
+          'sponsorCtaLabel',
+          'sponsorUrl',
+          'admobAppId',
+          'bannerAdUnitId',
+          'interstitialAdUnitId',
+          'proPlanEnabled',
+          'proPlanName',
+          'proPlanSubtitle',
+          'proMonthlyPriceLabel',
+          'proAnnualPriceLabel',
+          'proAnnualBadge',
+          'proMonthlyProductId',
+          'proYearlyProductId',
+          'proCheckoutUrl',
+          'proIncludesLiveVideo',
+          'proIncludesRadioSignals',
+          'proIncludesRestrictedHubs',
+          'proIncludesAnalytics',
+          'proIncludesWeatherOverlay',
+          'proIncludesCustomUrls',
+          'proRemovesAds',
+          'updatedByUid',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'showLiveVideoToUsers',
+          'showRadioSignalsToUsers',
+          'showRestrictedHubsToUsers',
+          'showAnalyticsToUsers',
+          'showWeatherToUsers',
+          'allowUserCustomUrls',
+          'monetizationEnabled',
+          'sponsorBadge',
+          'sponsorTitle',
+          'sponsorSubtitle',
+          'sponsorCtaLabel',
+          'sponsorUrl',
+          'admobAppId',
+          'bannerAdUnitId',
+          'interstitialAdUnitId',
+          'proPlanEnabled',
+          'proPlanName',
+          'proPlanSubtitle',
+          'proMonthlyPriceLabel',
+          'proAnnualPriceLabel',
+          'proAnnualBadge',
+          'proMonthlyProductId',
+          'proYearlyProductId',
+          'proCheckoutUrl',
+          'proIncludesLiveVideo',
+          'proIncludesRadioSignals',
+          'proIncludesRestrictedHubs',
+          'proIncludesAnalytics',
+          'proIncludesWeatherOverlay',
+          'proIncludesCustomUrls',
+          'proRemovesAds',
+          'updatedByUid',
+          'updatedAt'
+        ]) &&
+        data.showLiveVideoToUsers is bool &&
+        data.showRadioSignalsToUsers is bool &&
+        data.showRestrictedHubsToUsers is bool &&
+        data.showAnalyticsToUsers is bool &&
+        data.showWeatherToUsers is bool &&
+        data.allowUserCustomUrls is bool &&
+        data.monetizationEnabled is bool &&
+        data.sponsorBadge is string &&
+        data.sponsorBadge.size() <= 24 &&
+        data.sponsorTitle is string &&
+        data.sponsorTitle.size() <= 80 &&
+        data.sponsorSubtitle is string &&
+        data.sponsorSubtitle.size() <= 140 &&
+        data.sponsorCtaLabel is string &&
+        data.sponsorCtaLabel.size() <= 32 &&
+        data.sponsorUrl is string &&
+        data.sponsorUrl.size() <= 300 &&
+        (data.sponsorUrl == '' || data.sponsorUrl.matches('^https://.*')) &&
+        data.admobAppId is string &&
+        data.admobAppId.size() <= 64 &&
+        data.bannerAdUnitId is string &&
+        data.bannerAdUnitId.size() <= 64 &&
+        data.interstitialAdUnitId is string &&
+        data.interstitialAdUnitId.size() <= 64 &&
+        data.proPlanEnabled is bool &&
+        data.proPlanName is string &&
+        data.proPlanName.size() <= 40 &&
+        data.proPlanSubtitle is string &&
+        data.proPlanSubtitle.size() <= 140 &&
+        data.proMonthlyPriceLabel is string &&
+        data.proMonthlyPriceLabel.size() <= 24 &&
+        data.proAnnualPriceLabel is string &&
+        data.proAnnualPriceLabel.size() <= 24 &&
+        data.proAnnualBadge is string &&
+        data.proAnnualBadge.size() <= 24 &&
+        data.proMonthlyProductId is string &&
+        data.proMonthlyProductId.size() <= 64 &&
+        data.proYearlyProductId is string &&
+        data.proYearlyProductId.size() <= 64 &&
+        data.proCheckoutUrl is string &&
+        data.proCheckoutUrl.size() <= 300 &&
+        (data.proCheckoutUrl == '' || data.proCheckoutUrl.matches('^https://.*')) &&
+        data.proIncludesLiveVideo is bool &&
+        data.proIncludesRadioSignals is bool &&
+        data.proIncludesRestrictedHubs is bool &&
+        data.proIncludesAnalytics is bool &&
+        data.proIncludesWeatherOverlay is bool &&
+        data.proIncludesCustomUrls is bool &&
+        data.proRemovesAds is bool &&
+        data.updatedByUid is string &&
+        data.updatedByUid == request.auth.uid &&
+        data.updatedAt is timestamp &&
+        data.updatedAt <= request.time;
+    }
+
+    function isValidProEntitlement(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'planCycle',
+          'entitlementActive',
+          'grantedByUid',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId',
+          'planCycle',
+          'entitlementActive',
+          'grantedByUid',
+          'updatedAt'
+        ]) &&
+        data.userId is string &&
+        data.userId == userId &&
+        isValidPlanCycle(data.planCycle) &&
+        data.entitlementActive is bool &&
+        data.grantedByUid is string &&
+        data.grantedByUid == request.auth.uid &&
+        data.updatedAt is timestamp &&
+        data.updatedAt <= request.time;
+    }
+
+    match /usernames/{username} {
+      allow get: if isVerifiedAccount() &&
+        isValidUsername(username) &&
+        (resource == null || resource.data.userId == request.auth.uid);
+      allow list: if false;
+      allow create: if isVerifiedAccount() &&
+        isValidUsername(username) &&
+        !exists(/databases/$(database)/documents/usernames/$(username)) &&
+        request.resource.data.keys().hasAll(['username', 'userId', 'createdAt']) &&
+        request.resource.data.keys().hasOnly(['username', 'userId', 'createdAt']) &&
+        request.resource.data.username == username &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.createdAt is timestamp &&
+        request.resource.data.createdAt <= request.time &&
+        existsAfter(/databases/$(database)/documents/users/$(request.auth.uid));
+      allow update: if false;
+      allow delete: if isVerifiedAccount() &&
+        isValidUsername(username) &&
+        resource.data.userId == request.auth.uid;
+    }
+
+    match /users/{userId} {
+      allow get: if isVerifiedAccount() && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedAccount() &&
+        isOwner(userId) &&
+        isValidUserProfile(request.resource.data, userId) &&
+        request.resource.data.createdAt == request.resource.data.updatedAt &&
+        (!('spotterLogCount' in request.resource.data) || request.resource.data.spotterLogCount == 0) &&
+        (!('username' in request.resource.data) ||
+          getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.userId == userId);
+      allow update: if isVerifiedAccount() &&
+        isOwner(userId) &&
+        isValidUserProfile(request.resource.data, userId) &&
+        request.resource.data.userId == resource.data.userId &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        (!('username' in resource.data) || request.resource.data.username == resource.data.username) &&
+        (!('phoneNumber' in resource.data) || resource.data.phoneNumber == '' || request.resource.data.phoneNumber == resource.data.phoneNumber) &&
+        (!('accountRole' in resource.data) || request.resource.data.accountRole == resource.data.accountRole) &&
+        (!('termsAcceptedAt' in resource.data) || request.resource.data.termsAcceptedAt == resource.data.termsAcceptedAt) &&
+        (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'displayName',
+            'callsign',
+            'role',
+            'homeAirport',
+            'preferredHubId',
+            'bio',
+            'preferredUnitSystem',
+            'updatedAt'
+          ]) ||
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'spotterLogCount',
+            'updatedAt'
+          ]) ||
+          (
+            !('username' in resource.data) &&
+            !('termsAcceptedAt' in resource.data) &&
+            'username' in request.resource.data &&
+            getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.userId == userId &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'displayName',
+              'username',
+              'phoneNumber',
+              'accountRole',
+              'termsAcceptedAt',
+              'callsign',
+              'role',
+              'homeAirport',
+              'preferredHubId',
+              'bio',
+              'preferredUnitSystem',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerifiedAccount() && isOwner(userId);
+
+      match /spotter_logs/{entryId} {
+        allow get: if isVerifiedAccount() && isOwner(userId) && isValidId(entryId);
+        allow list: if isVerifiedAccount() && isOwner(userId);
+        allow create: if isVerifiedAccount() &&
+          isOwner(userId) &&
+          isValidId(entryId) &&
+          isValidSpotterLog(request.resource.data, userId) &&
+          request.resource.data.createdAt == request.resource.data.updatedAt &&
+          existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedAccount() &&
+          isOwner(userId) &&
+          isValidId(entryId) &&
+          isValidSpotterLog(request.resource.data, userId) &&
+          request.resource.data.userId == resource.data.userId &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'callsign',
+            'aircraftType',
+            'airportIcao',
+            'notes',
+            'updatedAt'
+          ]);
+        allow delete: if isVerifiedAccount() && isOwner(userId) && isValidId(entryId);
+      }
+    }
+
+    match /app_config/{configId} {
+      allow get: if isVerifiedAccount() && configId == 'global';
+      allow list: if false;
+      allow create, update: if configId == 'global' &&
+        isOwnerAdmin() &&
+        isValidAppConfig(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /pro_entitlements/{userId} {
+      allow get: if (isVerifiedAccount() && isOwner(userId)) || isOwnerAdmin();
+      allow list: if isOwnerAdmin();
+      allow create, update: if isOwnerAdmin() &&
+        isValidId(userId) &&
+        isValidProEntitlement(request.resource.data, userId);
+      allow delete: if isOwnerAdmin() && isValidId(userId);
+    }
+  }
+}

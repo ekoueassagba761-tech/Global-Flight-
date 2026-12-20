@@ -1,0 +1,22 @@
+{
+  "name": "Global Flight Tracking",
+  "short_name": "Global Flight",
+  "description": "International live ADS-B flight radar, real aircraft photography, airport cameras, and ATC telemetry.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#070B14",
+  "theme_color": "#070B14",
+  "lang": "fr",
+  "categories": ["travel", "navigation", "utilities"],
+  "icons": [
+    {
+      "src": "/assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

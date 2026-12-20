@@ -1,0 +1,429 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Global Flight pilot or aviation spotter profile stored per-user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Authentication UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name (1 to 60 characters)."
+        },
+        "username": {
+          "type": "string",
+          "description": "Optional immutable unique lowercase handle (3 to 24 chars [a-z0-9_])."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Optional international E.164 phone number."
+        },
+        "accountRole": {
+          "type": "string",
+          "enum": [
+            "USER"
+          ],
+          "description": "Server-validated user account tier (never self-assigned ADMIN)."
+        },
+        "callsign": {
+          "type": "string",
+          "description": "Aviation handle or spotter callsign (2 to 20 characters)."
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "SPOTTER",
+            "STUDENT_PILOT",
+            "COMMERCIAL_PILOT",
+            "ATC_CONTROLLER",
+            "DISPATCHER"
+          ],
+          "description": "Aviation role badge selected by the user."
+        },
+        "homeAirport": {
+          "type": "string",
+          "description": "Optional home airport ICAO or IATA code (up to 8 characters)."
+        },
+        "preferredHubId": {
+          "type": "string",
+          "enum": [
+            "global",
+            "europe",
+            "north_america",
+            "middle_east",
+            "asia_pacific",
+            "africa",
+            "military",
+            "emergency",
+            "nearby"
+          ],
+          "description": "Default AirspaceHub identifier for the radar screen."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short aviation bio or receiver setup description (up to 240 characters)."
+        },
+        "preferredUnitSystem": {
+          "type": "string",
+          "enum": [
+            "AVIATION",
+            "METRIC"
+          ],
+          "description": "Preferred telemetry unit system."
+        },
+        "termsAcceptedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned Terms of Service & Privacy Policy acceptance timestamp."
+        },
+        "spotterLogCount": {
+          "type": "integer",
+          "description": "Denormalized non-negative observation count maintained atomically via batched writes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned profile creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned last update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "callsign",
+        "role",
+        "homeAirport",
+        "preferredHubId",
+        "bio",
+        "preferredUnitSystem",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UsernameReservation": {
+      "title": "UsernameReservation",
+      "description": "Atomic unique handle reservation preventing duplicate usernames across accounts.",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "description": "Normalized lowercase unique handle matching the document ID."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Firebase Authentication UID claiming this handle."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned reservation timestamp."
+        }
+      },
+      "required": [
+        "username",
+        "userId",
+        "createdAt"
+      ]
+    },
+    "SpotterLogEntry": {
+      "title": "SpotterLogEntry",
+      "description": "User-owned aviation observation log entry synced under the user profile.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Authentication UID of the owner."
+        },
+        "callsign": {
+          "type": "string",
+          "description": "Observed aircraft callsign or registration (1 to 16 characters)."
+        },
+        "aircraftType": {
+          "type": "string",
+          "description": "Aircraft model or ICAO type code (up to 24 characters)."
+        },
+        "airportIcao": {
+          "type": "string",
+          "description": "Airport ICAO/IATA where the aircraft was spotted (up to 8 characters)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Observation notes or radio signal log (up to 200 characters)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "callsign",
+        "aircraftType",
+        "airportIcao",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Owner-controlled global feature visibility, Pro Plan pricing/entitlements, and internet monetization configuration (public non-PII read, owner-only write).",
+      "type": "object",
+      "properties": {
+        "showLiveVideoToUsers": {
+          "type": "boolean",
+          "description": "Whether free users can access Live Airport Video."
+        },
+        "showRadioSignalsToUsers": {
+          "type": "boolean",
+          "description": "Whether free users can access ATC Radio & Pilot Signals."
+        },
+        "showRestrictedHubsToUsers": {
+          "type": "boolean",
+          "description": "Whether free users can access Military and Emergency 7700 radar sectors."
+        },
+        "showAnalyticsToUsers": {
+          "type": "boolean",
+          "description": "Whether free users can access Global Airspace Telemetry analytics."
+        },
+        "showWeatherToUsers": {
+          "type": "boolean",
+          "description": "Whether free users can access the radar Weather, Wind & METAR overlay."
+        },
+        "allowUserCustomUrls": {
+          "type": "boolean",
+          "description": "Whether free users can configure custom camera/radio stream URLs."
+        },
+        "monetizationEnabled": {
+          "type": "boolean",
+          "description": "Whether online monetization banners are active for free users."
+        },
+        "sponsorBadge": {
+          "type": "string",
+          "description": "Short disclosure badge for online sponsored placement (up to 24 characters)."
+        },
+        "sponsorTitle": {
+          "type": "string",
+          "description": "Online sponsor or partner offer headline (up to 80 characters)."
+        },
+        "sponsorSubtitle": {
+          "type": "string",
+          "description": "Online sponsor or partner offer subtitle (up to 140 characters)."
+        },
+        "sponsorCtaLabel": {
+          "type": "string",
+          "description": "Call-to-action button label (up to 32 characters)."
+        },
+        "sponsorUrl": {
+          "type": "string",
+          "description": "Validated HTTPS affiliate/partner destination URL (up to 300 characters)."
+        },
+        "admobAppId": {
+          "type": "string",
+          "description": "Configured Google AdMob Application ID (up to 64 characters)."
+        },
+        "bannerAdUnitId": {
+          "type": "string",
+          "description": "Configured Google AdMob Banner Ad Unit ID (up to 64 characters)."
+        },
+        "interstitialAdUnitId": {
+          "type": "string",
+          "description": "Configured Google AdMob Interstitial Ad Unit ID (up to 64 characters)."
+        },
+        "proPlanEnabled": {
+          "type": "boolean",
+          "description": "Whether the Pro Plan subscription tier is enabled in the app."
+        },
+        "proPlanName": {
+          "type": "string",
+          "description": "Pro Plan display name (up to 40 characters)."
+        },
+        "proPlanSubtitle": {
+          "type": "string",
+          "description": "Pro Plan value proposition tagline (up to 140 characters)."
+        },
+        "proMonthlyPriceLabel": {
+          "type": "string",
+          "description": "Display price for monthly Pro billing (up to 24 characters)."
+        },
+        "proAnnualPriceLabel": {
+          "type": "string",
+          "description": "Display price for annual Pro billing (up to 24 characters)."
+        },
+        "proAnnualBadge": {
+          "type": "string",
+          "description": "Annual discount badge label (up to 24 characters)."
+        },
+        "proMonthlyProductId": {
+          "type": "string",
+          "description": "Google Play Billing monthly subscription SKU ID (up to 64 characters)."
+        },
+        "proYearlyProductId": {
+          "type": "string",
+          "description": "Google Play Billing annual subscription SKU ID (up to 64 characters)."
+        },
+        "proCheckoutUrl": {
+          "type": "string",
+          "description": "Optional validated HTTPS Pro Plan checkout or billing portal URL (up to 300 characters)."
+        },
+        "proIncludesLiveVideo": {
+          "type": "boolean",
+          "description": "Whether Pro Plan unlocks Live Airport Video."
+        },
+        "proIncludesRadioSignals": {
+          "type": "boolean",
+          "description": "Whether Pro Plan unlocks ATC Radio & Pilot Signals."
+        },
+        "proIncludesRestrictedHubs": {
+          "type": "boolean",
+          "description": "Whether Pro Plan unlocks Military & Alerts 7700 sectors."
+        },
+        "proIncludesAnalytics": {
+          "type": "boolean",
+          "description": "Whether Pro Plan unlocks Global Airspace Analytics."
+        },
+        "proIncludesWeatherOverlay": {
+          "type": "boolean",
+          "description": "Whether Pro Plan unlocks Weather Radar, Wind & METAR overlay."
+        },
+        "proIncludesCustomUrls": {
+          "type": "boolean",
+          "description": "Whether Pro Plan unlocks custom stream URLs."
+        },
+        "proRemovesAds": {
+          "type": "boolean",
+          "description": "Whether Pro subscribers have an ad-free experience."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID of the owner who last published this configuration."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned last update timestamp."
+        }
+      },
+      "required": [
+        "showLiveVideoToUsers",
+        "showRadioSignalsToUsers",
+        "showRestrictedHubsToUsers",
+        "showAnalyticsToUsers",
+        "showWeatherToUsers",
+        "allowUserCustomUrls",
+        "monetizationEnabled",
+        "sponsorBadge",
+        "sponsorTitle",
+        "sponsorSubtitle",
+        "sponsorCtaLabel",
+        "sponsorUrl",
+        "admobAppId",
+        "bannerAdUnitId",
+        "interstitialAdUnitId",
+        "proPlanEnabled",
+        "proPlanName",
+        "proPlanSubtitle",
+        "proMonthlyPriceLabel",
+        "proAnnualPriceLabel",
+        "proAnnualBadge",
+        "proMonthlyProductId",
+        "proYearlyProductId",
+        "proCheckoutUrl",
+        "proIncludesLiveVideo",
+        "proIncludesRadioSignals",
+        "proIncludesRestrictedHubs",
+        "proIncludesAnalytics",
+        "proIncludesWeatherOverlay",
+        "proIncludesCustomUrls",
+        "proRemovesAds",
+        "updatedByUid",
+        "updatedAt"
+      ]
+    },
+    "ProEntitlement": {
+      "title": "ProEntitlement",
+      "description": "Owner-granted Pro Plan entitlement record for a specific user UID.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Target Firebase Authentication UID receiving the entitlement."
+        },
+        "planCycle": {
+          "type": "string",
+          "enum": [
+            "MONTHLY",
+            "ANNUAL",
+            "LIFETIME"
+          ],
+          "description": "Billing or grant cycle for the Pro entitlement."
+        },
+        "entitlementActive": {
+          "type": "boolean",
+          "description": "Whether the Pro Plan entitlement is currently active."
+        },
+        "grantedByUid": {
+          "type": "string",
+          "description": "UID of the verified owner who granted or updated this entitlement."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "planCycle",
+        "entitlementActive",
+        "grantedByUid",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/usernames/{username}": {
+      "schema": {
+        "$ref": "#/entities/UsernameReservation"
+      },
+      "description": "Unique lowercase handle reservation enforcing duplicate-username prevention."
+    },
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Owner-isolated aviation user profile document."
+    },
+    "/users/{userId}/spotter_logs/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/SpotterLogEntry"
+      },
+      "description": "Owner-isolated aircraft spotter log entries under the user profile."
+    },
+    "/app_config/{configId}": {
+      "schema": {
+        "$ref": "#/entities/AppConfig"
+      },
+      "description": "Global application visibility, Pro Plan, and monetization configuration (configId == 'global', verified user read, owner-only write)."
+    },
+    "/pro_entitlements/{userId}": {
+      "schema": {
+        "$ref": "#/entities/ProEntitlement"
+      },
+      "description": "Owner-managed Pro Plan entitlement per user UID (user can get own doc; only verified owner can list or write)."
+    }
+  }
+}

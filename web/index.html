@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070B14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Global Flight Tracking</title>
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/assets/icon.svg" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-row">
+        <img src="/assets/icon.svg" alt="Global Flight" />
+        <div>
+          <div class="brand-kicker" id="brand-kicker">GLOBAL FLIGHT TRACKING</div>
+          <div class="brand-title" id="brand-title">Global Flight</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-sm hidden" id="install-pwa-btn" type="button"></button>
+        <button class="btn btn-sm" id="fullscreen-btn" type="button"></button>
+        <button class="btn btn-sm" id="lang-toggle-btn" type="button">FR / EN</button>
+      </div>
+    </header>
+
+    <!-- Strict Authentication Gate -->
+    <main class="auth-screen" id="auth-gate">
+      <div class="card auth-card" id="auth-card">
+        <div class="brand-kicker" id="auth-kicker"></div>
+        <p id="auth-subtitle" style="color: var(--text-muted); font-size: 0.92rem;"></p>
+
+        <div id="firebase-config-banner" class="alert-banner hidden">
+          <strong id="firebase-config-title"></strong>
+          <p id="firebase-config-body" style="margin-top: 4px;"></p>
+        </div>
+
+        <div id="auth-error-banner" class="alert-banner alert-error hidden"></div>
+        <div id="auth-success-banner" class="alert-banner alert-success hidden"></div>
+
+        <div id="auth-forms-panel">
+          <div class="tab-strip">
+            <button type="button" id="tab-signin" class="active"></button>
+            <button type="button" id="tab-register"></button>
+          </div>
+
+          <form id="auth-form" style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px;">
+            <div class="field-group hidden" id="field-fullname-group">
+              <label for="input-fullname" id="label-fullname"></label>
+              <input class="input" id="input-fullname" type="text" autocomplete="name" />
+            </div>
+
+            <div class="field-group hidden" id="field-username-group">
+              <label for="input-username" id="label-username"></label>
+              <input class="input" id="input-username" type="text" autocomplete="username" />
+            </div>
+
+            <div class="field-group">
+              <label for="input-email" id="label-email"></label>
+              <input class="input" id="input-email" type="email" autocomplete="email" required />
+            </div>
+
+            <div class="field-group">
+              <label for="input-password" id="label-password"></label>
+              <input class="input" id="input-password" type="password" autocomplete="current-password" required />
+            </div>
+
+            <div class="field-group hidden" id="field-confirm-group">
+              <label for="input-confirm-password" id="label-confirm"></label>
+              <input class="input" id="input-confirm-password" type="password" autocomplete="new-password" />
+            </div>
+
+            <label class="hidden" id="terms-row" style="display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; cursor: pointer;">
+              <input type="checkbox" id="input-terms" style="margin-top: 4px; width: 18px; height: 18px;" />
+              <span>
+                <span id="terms-prefix"></span>
+                <a href="#" id="open-terms-link" style="color: var(--cyan);"></a>
+              </span>
+            </label>
+
+            <button type="submit" class="btn btn-primary" id="auth-submit-btn"></button>
+            <button type="button" class="btn" id="forgot-password-btn"></button>
+          </form>
+
+          <div style="text-align: center; color: var(--text-muted); font-size: 0.8rem; margin: 10px 0;" id="or-divider"></div>
+          <button type="button" class="btn" id="google-signin-btn" style="width: 100%;"></button>
+        </div>
+
+        <div id="verify-panel" class="hidden" style="display: flex; flex-direction: column; gap: 12px;">
+          <h3 id="verify-title"></h3>
+          <p id="verify-subtitle" style="color: var(--text-muted); font-size: 0.92rem;"></p>
+          <button type="button" class="btn btn-primary" id="check-verify-btn"></button>
+          <button type="button" class="btn" id="resend-verify-btn"></button>
+          <button type="button" class="btn btn-danger" id="verify-signout-btn"></button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Authenticated Internal Application -->
+    <div class="main-layout hidden" id="app-main">
+      <nav class="nav-rail" id="nav-rail" aria-label="Primary"></nav>
+
+      <main class="content-area">
+        <!-- Radar View -->
+        <section class="radar-view" id="view-radar">
+          <canvas id="radar-canvas"></canvas>
+          <div class="radar-hud-top">
+            <div class="hub-chips" id="hub-chips"></div>
+            <div class="telemetry-pill">
+              <span class="mono" id="radar-count-pill">0</span>
+              <span id="radar-source-pill" style="color: var(--text-muted);"></span>
+              <span class="badge badge-red hidden" id="radar-emergency-pill"></span>
+              <button type="button" class="btn btn-sm" id="radar-refresh-btn"></button>
+            </div>
+            <div class="alert-banner alert-error hidden" id="radar-error-banner"></div>
+          </div>
+        </section>
+
+        <!-- Flights List View -->
+        <section class="scroll-view hidden" id="view-flights">
+          <div class="scroll-container">
+            <div class="card">
+              <input class="input" id="flight-search-input" type="search" />
+              <div class="hub-chips" id="flight-filter-chips"></div>
+            </div>
+            <div class="grid-cards" id="flights-grid"></div>
+          </div>
+        </section>
+
+        <!-- Live Cameras & ATC Radio View -->
+        <section class="scroll-view hidden" id="view-live">
+          <div class="scroll-container">
+            <h2 id="live-cameras-heading"></h2>
+            <div class="grid-cards" id="live-cameras-grid"></div>
+            <h2 id="atc-radio-heading" style="margin-top: 8px;"></h2>
+            <div class="grid-cards" id="atc-radio-grid"></div>
+          </div>
+        </section>
+
+        <!-- Watchlist View -->
+        <section class="scroll-view hidden" id="view-watchlist">
+          <div class="scroll-container">
+            <div class="card hidden" id="watchlist-empty-card">
+              <p id="watchlist-empty-text" style="color: var(--text-muted);"></p>
+            </div>
+            <div class="grid-cards" id="watchlist-grid"></div>
+          </div>
+        </section>
+
+        <!-- Profile & Settings & Share View -->
+        <section class="scroll-view hidden" id="view-profile">
+          <div class="scroll-container">
+            <div class="card">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <div>
+                  <h2 id="profile-heading"></h2>
+                  <div class="badge badge-green" id="profile-sync-badge"></div>
+                </div>
+                <button type="button" class="btn btn-danger btn-sm" id="profile-signout-btn"></button>
+              </div>
+
+              <div class="alert-banner alert-success hidden" id="profile-status-banner"></div>
+
+              <form id="profile-form" style="display: flex; flex-direction: column; gap: 12px;">
+                <div class="field-group">
+                  <label for="prof-displayname" id="label-prof-name"></label>
+                  <input class="input" id="prof-displayname" type="text" maxlength="60" />
+                </div>
+                <div class="field-group">
+                  <label for="prof-callsign" id="label-prof-callsign"></label>
+                  <input class="input" id="prof-callsign" type="text" maxlength="20" />
+                </div>
+                <div class="field-group">
+                  <label for="prof-airport" id="label-prof-airport"></label>
+                  <input class="input" id="prof-airport" type="text" maxlength="8" />
+                </div>
+                <div class="field-group">
+                  <label for="prof-role" id="label-prof-role"></label>
+                  <select class="select" id="prof-role">
+                    <option value="SPOTTER">Spotter</option>
+                    <option value="STUDENT_PILOT">Student Pilot</option>
+                    <option value="COMMERCIAL_PILOT">Commercial Pilot</option>
+                    <option value="ATC_CONTROLLER">ATC Controller</option>
+                    <option value="DISPATCHER">Dispatcher</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="prof-units" id="label-prof-units"></label>
+                  <select class="select" id="prof-units">
+                    <option value="AVIATION" id="opt-units-aviation"></option>
+                    <option value="METRIC" id="opt-units-metric"></option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="prof-textsize" id="label-prof-textsize"></label>
+                  <select class="select" id="prof-textsize">
+                    <option value="standard" id="opt-text-std"></option>
+                    <option value="large" id="opt-text-lg"></option>
+                    <option value="xlarge" id="opt-text-xl"></option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="prof-bio" id="label-prof-bio"></label>
+                  <input class="input" id="prof-bio" type="text" maxlength="240" />
+                </div>
+                <button type="submit" class="btn btn-primary" id="profile-save-btn"></button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3 id="share-section-title"></h3>
+              <p id="share-privacy-note" style="color: var(--text-muted); font-size: 0.88rem;"></p>
+              <div class="url-box">
+                <span class="mono" id="site-url-display"></span>
+                <button type="button" class="btn btn-sm" id="copy-site-url-btn"></button>
+              </div>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-primary" id="share-profile-btn"></button>
+                <button type="button" class="btn" id="share-site-btn"></button>
+              </div>
+              <div class="alert-banner alert-success hidden" id="share-feedback-banner"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <nav class="bottom-nav" id="bottom-nav" aria-label="Bottom Navigation"></nav>
+    </div>
+
+    <!-- Flight Detail Drawer (with real Planespotters.net photo + ADSBDB route) -->
+    <aside class="card detail-drawer hidden" id="flight-detail-drawer">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+        <div>
+          <div class="mono" id="detail-callsign" style="font-size: 1.2rem; font-weight: 700;"></div>
+          <div class="mono" id="detail-icao" style="color: var(--cyan); font-size: 0.82rem;"></div>
+        </div>
+        <button type="button" class="btn btn-sm" id="detail-close-btn">✕</button>
+      </div>
+
+      <div id="detail-photo-container"></div>
+      <div id="detail-route-box" class="alert-banner"></div>
+      <div id="detail-metrics-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;"></div>
+      <button type="button" class="btn btn-primary" id="detail-pin-btn"></button>
+    </aside>
+
+    <!-- Terms Modal -->
+    <div class="auth-screen hidden" id="terms-modal" style="position: fixed; inset: 0; background: rgba(4, 8, 16, 0.82); z-index: 60;">
+      <div class="card auth-card">
+        <h3 id="terms-modal-title"></h3>
+        <p id="terms-modal-body" style="color: var(--text-muted); font-size: 0.92rem;"></p>
+        <button type="button" class="btn btn-primary" id="terms-close-btn"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional user-provided Firebase config when not using Firebase Hosting auto-init -->
+  <script>
+    (function loadOptionalFirebaseConfig() {
+      var s = document.createElement("script");
+      s.src = "/firebase-config.js";
+      s.onerror = function () {};
+      document.head.appendChild(s);
+    })();
+  </script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
